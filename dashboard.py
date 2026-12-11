@@ -11,9 +11,9 @@ HOST = "0.0.0.0"
 DEFAULT_PORT = 8790
 
 FIELD_NAMES = [
-    "prefix", "targetPitch", "currentRPM", "currentPower", "maxPower",
-    "systemHomed", "brakeStatus", "isAutoMode", "currentWindSpeed",
-    "currentVoltage", "currentCurrent",
+    "prefix", "targetPitch", "betaAngle", "RPM", "RPM_IR",
+    "Power", "maxPower", "systemHomed", "brakeStatus",
+    "isAutoMode", "WindSpeed", "Voltage", "Current",
 ]
 
 CACHE_TTL = 5
@@ -44,26 +44,28 @@ def parse_data(data: bytes) -> dict:
     except Exception:
         return {}
     parts = [p.strip() for p in text.split(",")]
-    if len(parts) < 11:
+    if len(parts) < 13:
         return {}
     result = {"prefix": parts[0]}
     try:
         result["targetPitch"] = float(parts[1])
-        result["currentRPM"] = float(parts[2])
-        result["currentPower"] = float(parts[3])
-        result["maxPower"] = float(parts[4])
-        result["systemHomed"] = int(parts[5])
-        result["brakeStatus"] = int(parts[6])
-        result["isAutoMode"] = int(parts[7])
-        result["currentWindSpeed"] = float(parts[8])
-        result["currentVoltage"] = float(parts[9])
-        result["currentCurrent"] = float(parts[10])
+        result["betaAngle"] = float(parts[2])
+        result["RPM"] = float(parts[3])
+        result["RPM_IR"] = float(parts[4])
+        result["Power"] = float(parts[5])
+        result["maxPower"] = float(parts[6])
+        result["systemHomed"] = int(parts[7])
+        result["brakeStatus"] = int(parts[8])
+        result["isAutoMode"] = int(parts[9])
+        result["WindSpeed"] = float(parts[10])
+        result["Voltage"] = float(parts[11])
+        result["Current"] = float(parts[12])
     except (ValueError, IndexError):
         return {}
     return result
 
 
-with open(os.path.join(os.path.dirname(__file__), "dashboard.html")) as f:
+with open(os.path.join(os.path.dirname(__file__), "dashboard.html"), encoding="utf-8") as f:
     HTML = f.read()
 
 
@@ -235,10 +237,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def handle_sse(self):
         self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("X-Accel-Buffering", "no")
         self.send_header("Connection", "close")
         self.end_headers()
+        self.wfile.write(b": connected\n\n")
         self.wfile.flush()
 
         last_id = 0
@@ -247,6 +251,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             last_id = int(qs["last_id"][0])
 
         conn = get_connection()
+        last_ping = time.time()
         try:
             while True:
                 try:
@@ -265,14 +270,20 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         self.wfile.write(f"data: {payload}\n\n".encode())
                         self.wfile.flush()
                         last_id = row_id
+                        last_ping = time.time()
+
+                    if time.time() - last_ping >= 15:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                        last_ping = time.time()
 
                     time.sleep(0.5)
-                except (BrokenPipeError, ConnectionResetError):
+                except (BrokenPipeError, ConnectionResetError, OSError):
                     break
                 except Exception:
                     time.sleep(0.5)
         finally:
-            conn.close()
+            conn.close()        
 
 
 def main() -> None:

@@ -103,23 +103,35 @@
     <div class="feat-value" id="v-targetPitch">-</div>
     <div class="feat-unit">degrees</div>
   </div>
-  <div class="feat c-blue" id="f-currentRPM">
+  <div class="feat c-amber" id="f-betaAngle">
+    <div class="feat-icon">🧭</div>
+    <div class="feat-label">Beta Angle</div>
+    <div class="feat-value" id="v-betaAngle">-</div>
+    <div class="feat-unit">degrees</div>
+  </div>
+  <div class="feat c-blue" id="f-RPM">
     <div class="feat-icon">⚙️</div>
-    <div class="feat-label">Current RPM</div>
-    <div class="feat-value" id="v-currentRPM">-</div>
+    <div class="feat-label">RPM</div>
+    <div class="feat-value" id="v-RPM">-</div>
     <div class="feat-unit">rev/min</div>
   </div>
-  <div class="feat c-green" id="f-currentPower">
+  <div class="feat c-blue" id="f-RPM_IR">
+    <div class="feat-icon">📡</div>
+    <div class="feat-label">RPM_IR</div>
+    <div class="feat-value" id="v-RPM_IR">-</div>
+    <div class="feat-unit">rev/min</div>
+  </div>
+  <div class="feat c-green" id="f-Power">
     <div class="feat-icon">⚡</div>
-    <div class="feat-label">Current Power</div>
-    <div class="feat-value" id="v-currentPower">-</div>
-    <div class="feat-unit">kW</div>
+    <div class="feat-label">Power</div>
+    <div class="feat-value" id="v-Power">-</div>
+    <div class="feat-unit">W</div>
   </div>
   <div class="feat c-purple" id="f-maxPower">
     <div class="feat-icon">🔋</div>
     <div class="feat-label">Max Power</div>
     <div class="feat-value" id="v-maxPower">-</div>
-    <div class="feat-unit">kW</div>
+    <div class="feat-unit">W</div>
   </div>
   <div class="feat c-green" id="f-systemHomed">
     <div class="feat-icon">🏠</div>
@@ -139,22 +151,22 @@
     <div class="feat-value" id="v-isAutoMode">-</div>
     <div class="feat-unit"></div>
   </div>
-  <div class="feat c-teal" id="f-currentWindSpeed">
+  <div class="feat c-teal" id="f-WindSpeed">
     <div class="feat-icon">💨</div>
     <div class="feat-label">Wind Speed</div>
-    <div class="feat-value" id="v-currentWindSpeed">-</div>
+    <div class="feat-value" id="v-WindSpeed">-</div>
     <div class="feat-unit">m/s</div>
   </div>
-  <div class="feat c-blue" id="f-currentVoltage">
+  <div class="feat c-blue" id="f-Voltage">
     <div class="feat-icon">🔌</div>
     <div class="feat-label">Voltage</div>
-    <div class="feat-value" id="v-currentVoltage">-</div>
+    <div class="feat-value" id="v-Voltage">-</div>
     <div class="feat-unit">V</div>
   </div>
-  <div class="feat c-blue" id="f-currentCurrent">
+  <div class="feat c-blue" id="f-Current">
     <div class="feat-icon">🔺</div>
     <div class="feat-label">Current</div>
-    <div class="feat-value" id="v-currentCurrent">-</div>
+    <div class="feat-value" id="v-Current">-</div>
     <div class="feat-unit">A</div>
   </div>
 </div>
@@ -174,7 +186,7 @@
   <h3>Recent Readings</h3>
   <table id="data-table">
     <thead><tr>
-      <th>ID</th><th>Timestamp</th><th>Prefix</th><th>Pitch</th><th>RPM</th><th>Power</th><th>Wind</th><th>Volt</th><th>Curr</th><th>Mode</th>
+      <th>ID</th><th>Timestamp</th><th>Prefix</th><th>Pitch</th><th>Beta</th><th>RPM</th><th>RPM_IR</th><th>Power</th><th>Wind</th><th>Volt</th><th>Curr</th><th>Mode</th>
     </tr></thead>
     <tbody></tbody>
   </table>
@@ -182,9 +194,9 @@
 
 <script>
 const FEAT_MAP = {
-  targetPitch: {dec:1}, currentRPM: {dec:0}, currentPower: {dec:1},
-  maxPower: {dec:1}, currentWindSpeed: {dec:1}, currentVoltage: {dec:2},
-  currentCurrent: {dec:2},
+  targetPitch: {dec:1}, betaAngle: {dec:1}, RPM: {dec:0},
+  RPM_IR: {dec:0}, Power: {dec:1}, maxPower: {dec:1},
+  WindSpeed: {dec:1}, Voltage: {dec:2}, Current: {dec:2},
 };
 
 const $ = id => document.getElementById(id);
@@ -262,7 +274,7 @@ async function fetchTable() {
       const tr = document.createElement('tr');
       const mode = row.isAutoMode === 1 ? 'AUTO' : row.isAutoMode === 0 ? 'MAN' : '-';
       const ts = row.received_at ? new Date(row.received_at*1000).toLocaleTimeString() : '-';
-      tr.innerHTML = `<td class="mono">${row.id}</td><td>${ts}</td><td>${row.prefix||''}</td><td>${fmt(row.targetPitch,1)}</td><td>${fmt(row.currentRPM,0)}</td><td>${fmt(row.currentPower,1)}</td><td>${fmt(row.currentWindSpeed,1)}</td><td>${fmt(row.currentVoltage,2)}</td><td>${fmt(row.currentCurrent,2)}</td><td>${mode}</td>`;
+      tr.innerHTML = `<td class="mono">${row.id}</td><td>${ts}</td><td>${row.prefix||''}</td><td>${fmt(row.targetPitch,1)}</td><td>${fmt(row.betaAngle,1)}</td><td>${fmt(row.RPM,0)}</td><td>${fmt(row.RPM_IR,0)}</td><td>${fmt(row.Power,1)}</td><td>${fmt(row.WindSpeed,1)}</td><td>${fmt(row.Voltage,2)}</td><td>${fmt(row.Current,2)}</td><td>${mode}</td>`;
       frag.appendChild(tr);
     }
     tbody.innerHTML = '';
@@ -283,7 +295,16 @@ async function fetchSparklines() {
   } catch(e) {}
 }
 
+async function fetchLatest() {
+  try {
+    const r = await fetch('/api/latest');
+    const d = await r.json();
+    if (d && d.id) updateFromData(d);
+  } catch(e) {}
+}
+
 async function loop() {
+  fetchLatest();
   fetchTable();
   fetchSparklines();
   setTimeout(loop, 3000);

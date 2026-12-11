@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import logging
+import os
 import signal
 import threading
 from typing import Final
@@ -78,13 +79,16 @@ async def main_async() -> None:
 
     loop = asyncio.get_running_loop()
     server = await loop.create_server(
-        RawDataProtocol, HOST, args.port, reuse_address=True
+        RawDataProtocol, HOST, args.port, reuse_address=(os.name != "nt")
     )
 
     async with server:
         logger.info("TCP server listening on %s:%s", HOST, args.port)
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            loop.add_signal_handler(sig, server.close)
+        try:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+             loop.add_signal_handler(sig, server.close)
+        except NotImplementedError:
+            pass
         await server.serve_forever()
 
 
@@ -93,4 +97,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nServer shut down.")
